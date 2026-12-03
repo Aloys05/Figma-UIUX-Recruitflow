@@ -13,12 +13,16 @@ import { reassignPendingShortlists } from "./campaign/workspaceStore";
 import { appendCampaignActivity } from "./campaign/workspaceStore";
 import CampaignEvaluationSection from "./campaign/CampaignEvaluationSection";
 import { DEFAULT_AI_EVALUATION_INSTRUCTIONS, MAX_EVALUATION_INSTRUCTIONS, readOrganisationEvaluation, saveOrganisationEvaluation } from "./campaign/evaluation";
+import {
+  candidateInitials, candidateProfileStorageKey, getProfileReadiness, profileSections, readCandidateProfile, saveCandidateProfileSection,
+  type CandidateProfile, type ProfileDrafts, type ProfileReadiness, type ProfileSection,
+} from "./candidateProfile";
 
 // Resolve bundled reference images correctly on localhost and subpath deployments.
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, "")}`;
 
-function Avatar({ initials, color = "blue", size = "md" }: { initials: string; color?: string; size?: "sm" | "md" | "lg" }) {
-  return <span className={`avatar avatar-${color} avatar-${size}`}>{initials}</span>;
+function Avatar({ initials, color = "blue", size = "md", photo }: { initials: string; color?: string; size?: "sm" | "md" | "lg"; photo?: string }) {
+  return <span className={`avatar avatar-${color} avatar-${size}`}>{photo ? <img src={photo} alt="" className="size-full object-cover [border-radius:inherit]"/> : initials}</span>;
 }
 
 function Field({ label, placeholder, icon, type = "text", helper, required = false, minLength, value, onChange, readOnly = false, disabled = false, name }: { label: string; placeholder?: string; icon?: IconName; type?: string; helper?: string; required?: boolean; minLength?: number; value?: string; onChange?: React.ChangeEventHandler<HTMLInputElement>; readOnly?: boolean; disabled?: boolean; name?: string; }) {
@@ -60,10 +64,17 @@ function Logo() {
   return <button className="logo" onClick={() => go("/recruiter")}><span className="brand-symbol"><img src={asset("assets/recruitflow-logo.png")} alt="" /></span><span>RecruitFlow</span></button>;
 }
 
-function AppShell({ children, mode, path, hideTopbar = false }: { children: React.ReactNode; mode: "recruiter" | "candidate"; path: string; hideTopbar?: boolean }) {
-  const profileReadiness = getDisplayedProfileReadiness();
+type AppShellProps = { children: React.ReactNode; path: string; hideTopbar?: boolean } & (
+  { mode: "candidate"; personal: CandidateProfile["personal"]; readiness: ProfileReadiness } |
+  { mode: "recruiter"; personal?: never; readiness?: never }
+);
+
+function AppShell({ children, mode, path, hideTopbar = false, personal, readiness }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const nav = mode === "recruiter" ? recruiterNav : candidateNav;
+  const candidateName = personal && ([personal.firstName, personal.lastName].filter(Boolean).join(" ") || "Candidate");
+  const initials = personal ? candidateInitials(personal) : "SO";
+  const nextSection = readiness?.missing[0];
   const current = (p: string) => p === `/${mode}` ? path === p : path.startsWith(p);
   const logOut = () => {
     window.history.replaceState({}, "", "/login");
@@ -72,10 +83,10 @@ function AppShell({ children, mode, path, hideTopbar = false }: { children: Reac
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
       <div className="sidebar-top"><Logo/><button className="icon-btn mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><Icon name="close"/></button></div>
-      {mode === "recruiter" ? <div className="org-switch"><span className="org-icon">N</span><span><strong>Northstar Labs</strong><small>Recruiter workspace</small></span><Icon name="chevron" size={15}/></div> : <div className="profile-mini"><Avatar initials="AM" color="purple"/><span><strong>Alex Morgan</strong><small>Candidate account</small></span></div>}
+      {mode === "recruiter" ? <div className="org-switch"><span className="org-icon">N</span><span><strong>Northstar Labs</strong><small>Recruiter workspace</small></span><Icon name="chevron" size={15}/></div> : <div className="profile-mini"><Avatar initials={initials} color="purple" photo={personal.photo}/><span><strong>{candidateName}</strong><small>Candidate account</small></span></div>}
       <nav className="main-nav" aria-label="Primary">
         <span className="nav-label">Workspace</span>
-        {nav.map(item => <button key={item.path} className={`nav-item ${current(item.path) ? "active" : ""}`} onClick={() => { go(item.path); setMobileOpen(false); }}><Icon name={item.icon}/><span>{item.label}</span>{item.label === "My profile" && <span className="nav-progress">{profileReadiness}%</span>}</button>)}
+        {nav.map(item => <button key={item.path} className={`nav-item ${current(item.path) ? "active" : ""}`} onClick={() => { go(item.path); setMobileOpen(false); }}><Icon name={item.icon}/><span>{item.label}</span>{item.label === "My profile" && readiness && <span className="nav-progress">{readiness.percent}%</span>}</button>)}
         {mode === "recruiter" && <div className="nav-settings">
           <button className={`nav-item ${path.includes("/settings/") ? "active" : ""}`} onClick={() => go("/recruiter/settings/team")}><Icon name="settings"/><span>Settings</span><Icon name="chevron" size={14}/></button>
           {(path.includes("/settings/") || true) && <div className="subnav">
@@ -84,13 +95,13 @@ function AppShell({ children, mode, path, hideTopbar = false }: { children: Reac
           </div>}
         </div>}
       </nav>
-      {mode === "candidate" && <div className="readiness-card">
-        <div className="readiness-head"><span>Profile readiness</span><strong>{profileReadiness}%</strong></div>
-        <div className="progress"><span style={{ width: `${profileReadiness}%` }}/></div>
-        <p>{profileReadiness === 100 ? "Your profile is ready to be matched." : "Add work experience to improve your matches."}</p>
-        <button onClick={() => go("/candidate/settings/profile-readiness")}>Complete profile <Icon name="arrow" size={14}/></button>
+      {readiness && <div className="readiness-card">
+        <div className="readiness-head"><span>Profile readiness</span><strong>{readiness.percent}%</strong></div>
+        <div className="progress"><span style={{ width: `${readiness.percent}%` }}/></div>
+        <p>{nextSection ? `${nextSection.action} to improve your matches.` : "Your profile is ready to be matched."}</p>
+        <button onClick={() => go("/candidate/settings/profile-readiness")}>{nextSection ? "Complete profile" : "View profile"} <Icon name="arrow" size={14}/></button>
       </div>}
-      <div className="sidebar-footer"><div className="account-row"><Avatar initials={mode === "recruiter" ? "SO" : "AM"} color={mode === "recruiter" ? "green" : "purple"} size="sm"/><span className="account-details"><strong>{mode === "recruiter" ? "Sophie Okafor" : "Alex Morgan"}</strong><small>{mode === "recruiter" ? "Owner" : "alex@example.com"}</small></span><button className="account-signout" onClick={logOut} aria-label="Sign out" title="Sign out"><Icon name="logOut" size={17}/></button></div></div>
+      <div className="sidebar-footer"><div className="account-row"><Avatar initials={initials} color={mode === "recruiter" ? "green" : "purple"} size="sm" photo={personal?.photo}/><span className="account-details"><strong>{mode === "recruiter" ? "Sophie Okafor" : candidateName}</strong><small>{mode === "recruiter" ? "Owner" : personal.email}</small></span><button className="account-signout" onClick={logOut} aria-label="Sign out" title="Sign out"><Icon name="logOut" size={17}/></button></div></div>
     </aside>
     {mobileOpen && <button className="scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation"/>}
     <main className={`main${hideTopbar ? " main-no-topbar" : ""}`}>
@@ -99,7 +110,7 @@ function AppShell({ children, mode, path, hideTopbar = false }: { children: Reac
         <div className="topbar-spacer"/>
         <button className="workspace-toggle" onClick={() => go(mode === "recruiter" ? "/candidate" : "/recruiter")}><Icon name={mode === "recruiter" ? "user" : "building"} size={15}/>{mode === "recruiter" ? "Candidate view" : "Recruiter view"}</button>
         <button className="icon-btn notification" aria-label="Notifications"><Icon name="bell"/><span/></button>
-        <Avatar initials={mode === "recruiter" ? "SO" : "AM"} color={mode === "recruiter" ? "green" : "purple"} size="sm"/>
+        <Avatar initials={initials} color={mode === "recruiter" ? "green" : "purple"} size="sm" photo={personal?.photo}/>
       </header>
       <div className="content" key={path}><div className="route-content">{children}</div></div>
     </main>
@@ -1521,20 +1532,6 @@ function getApplicationProgress(status: DemoApplication["status"]) {
   };
 }
 
-// Visual-only readiness adapter: the original prototype has a 75% demo value.
-// A saved 100% value can be supplied by a profile persistence integration;
-// this patch does not change the existing Save or profile-edit behavior.
-function getDisplayedProfileReadiness(): number {
-  try {
-    const saved = window.localStorage.getItem("recruitflow.profileReadiness");
-    if (saved !== null && saved.trim() !== "") {
-      const percent = Number(saved);
-      if (Number.isFinite(percent)) return Math.min(100, Math.max(0, percent));
-    }
-  } catch { /* Private browsing may disable localStorage. */ }
-  return 75;
-}
-
 // Design reference: the blue photo banners in the provided candidate/recruiter screenshots.
 function WorkspaceShowcase({ audience }: { audience: "candidate" | "recruiter" }) {
   const candidate = audience === "candidate";
@@ -1543,19 +1540,21 @@ function WorkspaceShowcase({ audience }: { audience: "candidate" | "recruiter" }
       <span className="workspace-showcase-eyebrow">{candidate ? "YOUR NEXT CHAPTER" : "YOUR HIRING WORKSPACE"}</span>
       {candidate ? <h2>Make space for work<br/>that feels like you.</h2> : <h2>Great teams start<br/>with thoughtful hiring.</h2>}
       <p>{candidate ? "Discover thoughtful teams and roles that match your skills, interests, and ambition." : "Bring the right people into view and keep every next step clear."}</p>
-      <Button variant="secondary" onClick={() => go(candidate ? "/candidate/jobs" : "/recruiter/campaigns")}>{candidate ? "Explore opportunities" : "Manage campaigns"} <Icon name="arrow" size={16}/></Button>
+      <Button variant="secondary" onClick={() => go(candidate ? "/candidate/jobs" : "/recruiter/campaigns")}>
+        {candidate ? <span className="inline-flex items-center gap-2">Explore opportunities <span aria-hidden="true">↗</span></span> : <>Manage campaigns <Icon name="arrow" size={16}/></>}
+      </Button>
     </div>
     <div className="workspace-showcase-picture" aria-hidden="true"><img src={asset("assets/workplaces/office-1.jpg")} alt=""/></div>
   </section>;
 }
 
-function CandidateDashboard() {
-  const profileReadiness = getDisplayedProfileReadiness();
+function CandidateDashboard({ firstName, readiness }: { firstName: string; readiness: ProfileReadiness }) {
+  const nextSection = readiness.missing[0];
   const { applications } = useDemoApplications();
   const inReviewCount = applications.filter(application => application.status === "In review").length;
   const interviewCount = applications.filter(application => application.status === "Interview").length;
-  return <div><PageHeader eyebrow="Tuesday, 12 March" title="Welcome back, Alex" description="You’re making progress. Here’s what to focus on next." action={<Button icon="search" onClick={() => go("/candidate/jobs")}>Find jobs</Button>}/>
-    {profileReadiness === 100 ? <WorkspaceShowcase audience="candidate"/> : <div className="candidate-hero"><div><span className="eyebrow">Your profile</span><h2>Stand out to the right employers</h2><p>Your profile is {profileReadiness}% ready. Add your recent work experience to unlock stronger job matches.</p><Button variant="secondary" onClick={() => go("/candidate/settings/profile-readiness")}>Complete your profile <Icon name="arrow" size={15}/></Button></div><div className="readiness-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><circle className="ring-value" cx="40" cy="40" r="34" style={{ "--ring-fill": `${Math.round((profileReadiness / 100) * 214)} 214` } as React.CSSProperties}/></svg><span><strong>{profileReadiness}%</strong><small>ready</small></span></div></div>}
+  return <div><PageHeader eyebrow="Tuesday, 12 March" title={firstName ? `Welcome back, ${firstName}` : "Welcome back"} description="You’re making progress. Here’s what to focus on next." action={<Button icon="search" onClick={() => go("/candidate/jobs")}>Find jobs</Button>}/>
+    {nextSection ? <div className="candidate-hero"><div><span className="eyebrow">Your profile</span><h2>Stand out to the right employers</h2><p>Your profile is {readiness.percent}% ready. {nextSection.action} to unlock stronger job matches.</p><Button variant="secondary" onClick={() => go("/candidate/settings/profile-readiness")}>Complete your profile <Icon name="arrow" size={15}/></Button></div><div className="readiness-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><circle className="ring-value" cx="40" cy="40" r="34" style={{ "--ring-fill": `${Math.round((readiness.percent / 100) * 214)} 214` } as React.CSSProperties}/></svg><span><strong>{readiness.percent}%</strong><small>ready</small></span></div></div> : <WorkspaceShowcase audience="candidate"/>}
     <div className="application-stats">{[["Applications", String(applications.length), "Your submitted applications"], ["In review", String(inReviewCount), "With hiring teams"], ["Interviews", String(interviewCount), "Ready for your next step"]].map((x, i) => <div key={x[0]}><span className={`metric-icon metric-${["blue", "amber", "green"][i]}`}><Icon name={["file", "clock", "calendar"][i] as IconName}/></span><span><small>{x[0]}</small><strong>{x[1]}</strong><p>{x[2]}</p></span></div>)}</div>
     <section className="recommended"><div className="section-header"><div><h2>Recommended for you</h2><p>Based on your skills and preferences</p></div><button className="text-btn" onClick={() => go("/candidate/jobs")}>Browse all jobs <Icon name="arrow" size={14}/></button></div><div className="job-grid">{jobs.slice(0, 3).map(j => <JobCard job={j} key={j.title}/>)}</div></section>
   </div>;
@@ -1660,14 +1659,186 @@ function ApplicationConfirmationPage() {
   </div>;
 }
 
-function ProfilePage() {
-  const profileReadiness = getDisplayedProfileReadiness();
-  const [section, setSection] = useState("Personal details");
-  const sections = [["Personal details", true], ["CV & documents", true], ["Skills", true], ["Work experience", false], ["Education", false], ["Preferences", true]] as const;
+type ProfileField = { name: string; label: string; placeholder?: string; icon?: IconName; type?: string };
+
+const profileFields: Record<ProfileSection, readonly ProfileField[]> = {
+  personal: [
+    { name: "firstName", label: "First name", placeholder: "Alex" },
+    { name: "lastName", label: "Last name", placeholder: "Morgan" },
+    { name: "email", label: "Email address", icon: "mail", placeholder: "alex@example.com", type: "email" },
+    { name: "phone", label: "Phone number", placeholder: "+27 72 000 0000", type: "tel" },
+    { name: "location", label: "Location", icon: "location", placeholder: "Cape Town, South Africa" },
+    { name: "headline", label: "Professional headline", placeholder: "Senior Product Designer" },
+  ],
+  cv: [],
+  skills: [],
+  work: [
+    { name: "jobTitle", label: "Job title", placeholder: "Product Designer" },
+    { name: "employer", label: "Employer", placeholder: "Company or organisation" },
+    { name: "startDate", label: "Start date (optional)", type: "month" },
+    { name: "endDate", label: "End date (optional)", type: "month" },
+  ],
+  education: [
+    { name: "qualification", label: "Qualification", placeholder: "Degree, diploma or certificate" },
+    { name: "institution", label: "School or institution", placeholder: "School, college or university" },
+    { name: "fieldOfStudy", label: "Field of study (optional)" },
+    { name: "startDate", label: "Start date (optional)", type: "month" },
+    { name: "endDate", label: "End date (optional)", type: "month" },
+  ],
+  preferences: [
+    { name: "preferredRole", label: "Preferred role" },
+    { name: "preferredLocation", label: "Preferred location", icon: "location" },
+    { name: "workArrangement", label: "Work arrangement", placeholder: "Remote, hybrid or on-site" },
+  ],
+};
+
+const profileTextAreas: Partial<Record<ProfileSection, ProfileField & { helper?: string }>> = {
+  personal: { name: "summary", label: "Professional summary" },
+  skills: { name: "skills", label: "Skills", helper: "Separate skills with commas or new lines." },
+  work: { name: "description", label: "Description (optional)" },
+};
+
+const profileSectionInstructions: Partial<Record<ProfileSection, string>> = {
+  work: "Enter your job title and employer to complete this section.",
+  education: "Enter your qualification and school or institution to complete this section.",
+};
+
+async function createProfilePhoto(file: File): Promise<string> {
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 256 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not prepare the profile photo.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/webp", 0.88);
+  } finally {
+    image.close();
+  }
+}
+
+function ProfilePage({ profile, readiness, onSave }: {
+  profile: CandidateProfile;
+  readiness: ProfileReadiness;
+  onSave: (section: ProfileSection, changes: ProfileDrafts[ProfileSection]) => void;
+}) {
+  const [section, setSection] = useState<ProfileSection>("personal");
+  const [drafts, setDrafts] = useState<ProfileDrafts>({});
+  const [feedback, setFeedback] = useState<{ message: string; error?: boolean } | null>(null);
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const cvInput = useRef<HTMLInputElement>(null);
+  const values: Record<string, string> = { ...profile[section], ...drafts[section] };
+  const personal = { ...profile.personal, ...drafts.personal };
+  const sectionTitle = profileSections.find(item => item.key === section)?.label;
+  const textArea = profileTextAreas[section];
+  const missingCount = readiness.missing.length;
+  const remainingSections = missingCount === 1 ? "the remaining section" : `${missingCount} remaining sections`;
+
+  const updateField = (field: string, value: string, target = section) => {
+    setDrafts(current => ({ ...current, [target]: { ...current[target], [field]: value } }));
+    setFeedback(null);
+  };
+
+  const uploadPhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setFeedback({ message: "Choose a JPG or PNG up to 5 MB.", error: true });
+      return;
+    }
+
+    setFeedback(null);
+    setLoadingPhoto(true);
+    try {
+      updateField("photo", await createProfilePhoto(file), "personal");
+    } catch {
+      setFeedback({ message: "This photo could not be opened. Choose another JPG or PNG.", error: true });
+    } finally {
+      setLoadingPhoto(false);
+    }
+  };
+
+  const saveSection = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (section === "personal" && loadingPhoto) return;
+    if ((section === "work" || section === "education") && values.startDate && values.endDate && values.endDate < values.startDate) {
+      setFeedback({ message: "End date must be the same as or later than the start date.", error: true });
+      return;
+    }
+
+    try {
+      onSave(section, drafts[section]);
+      setDrafts(current => {
+        const remaining = { ...current };
+        delete remaining[section];
+        return remaining;
+      });
+      setFeedback({ message: "Changes saved." });
+    } catch {
+      setFeedback({ message: "Your profile changes could not be saved in this browser. Please try again.", error: true });
+    }
+  };
+
   return <div><PageHeader eyebrow="My profile" title="Profile readiness" description="A complete profile helps employers understand your experience and improves job matches."/>
-    <div className="profile-summary"><div className="readiness-ring small"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><circle className="ring-value" cx="40" cy="40" r="34" style={{ "--ring-fill": `${Math.round((profileReadiness / 100) * 214)} 214` } as React.CSSProperties}/></svg><span><strong>{profileReadiness}%</strong></span></div><div><h2>{profileReadiness === 100 ? "Your profile is ready" : "Your profile is almost ready"}</h2><p>{profileReadiness === 100 ? "Your profile is complete and ready for matched opportunities." : "Complete 2 remaining sections to make your profile visible for all matched opportunities."}</p>{profileReadiness !== 100 && <div className="missing"><span><Icon name="clock" size={14}/> Add work experience</span><span><Icon name="clock" size={14}/> Add education</span></div>}</div></div>
-    <div className="editor-layout profile-layout"><aside className="section-nav">{sections.map(([s, done]) => <button className={section === s ? "active" : ""} key={s} onClick={() => setSection(s)}>{done ? <span className="done"><Icon name="check" size={13}/></span> : <span/>}{s}<small>{done ? "Complete" : "Missing"}</small></button>)}</aside><section className="form-page"><div className="form-heading"><span className="step-icon"><Icon name="user"/></span><div><h2>{section}</h2><p>Keep your information accurate and up to date.</p></div></div><div className="avatar-upload"><Avatar initials="AM" color="purple" size="lg"/><div><strong>Profile photo</strong><p>JPG or PNG, up to 5 MB.</p><Button variant="secondary" icon="upload">Upload new photo</Button></div></div><div className="form-grid"><Field label="First name" placeholder="Alex"/><Field label="Last name" placeholder="Morgan"/><Field label="Email address" icon="mail" placeholder="alex@example.com"/><Field label="Phone number" placeholder="+27 72 000 0000"/><Field label="Location" icon="location" placeholder="Cape Town, South Africa"/><Field label="Professional headline" placeholder="Senior Product Designer"/></div><label className="field field-full"><span className="field-label">Professional summary</span><textarea defaultValue="Product designer focused on clear, accessible experiences for complex digital products."/></label></section></div>
-    <div className="profile-actions"><Button>Save changes</Button></div>
+    <div className="profile-summary">
+      <div className="readiness-ring small"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34"/><circle className="ring-value" cx="40" cy="40" r="34" style={{ "--ring-fill": `${Math.round((readiness.percent / 100) * 214)} 214` } as React.CSSProperties}/></svg><span><strong>{readiness.percent}%</strong></span></div>
+      <div><h2>{missingCount ? "Your profile is almost ready" : "Your profile is ready"}</h2>
+        <p>{missingCount ? `Complete ${remainingSections} to make your profile visible for all matched opportunities.` : "Your profile is complete and ready for matched opportunities."}</p>
+        {missingCount > 0 && <div className="missing">{readiness.missing.map(({ key, action }) => <span key={key}><Icon name="clock" size={14}/> {action}</span>)}</div>}
+      </div>
+    </div>
+    <form onSubmit={saveSection}>
+      <div className="editor-layout profile-layout">
+        <aside className="section-nav">{profileSections.map(({ key, label }) => {
+          const done = readiness.complete[key];
+          return <button type="button" className={section === key ? "active" : ""} aria-pressed={section === key} key={key} onClick={() => { setSection(key); setFeedback(null); }}>
+            {done ? <span className="done"><Icon name="check" size={13}/></span> : <span/>}{label}<small>{done ? "Complete" : "Missing"}</small>
+          </button>;
+        })}</aside>
+        <section className="form-page" key={section}>
+          <div className="form-heading"><span className="step-icon"><Icon name="user"/></span><div><h2>{sectionTitle}</h2><p>
+            {profileSectionInstructions[section] ?? "Keep your information accurate and up to date."}
+          </p></div></div>
+          {section === "personal" && <div className="avatar-upload">
+            <Avatar initials={candidateInitials(personal)} color="purple" size="lg" photo={personal.photo}/>
+            <div><strong>Profile photo</strong><p>JPG or PNG, up to 5 MB.</p>
+              <input ref={photoInput} type="file" accept="image/jpeg,image/png" aria-label="Profile photo" hidden onChange={uploadPhoto}/>
+              <Button variant="secondary" icon="upload" disabled={loadingPhoto} onClick={() => photoInput.current?.click()}>Upload new photo</Button>
+            </div>
+          </div>}
+          {section === "cv" && <div className="avatar-upload">
+            <span className="step-icon"><Icon name="file"/></span>
+            <div><strong>CV</strong><p>{values.fileName || "Add a PDF, DOC or DOCX file."}</p>
+              <input ref={cvInput} type="file" accept=".pdf,.doc,.docx" aria-label="CV file" hidden onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (!file) return;
+                if (!/\.(pdf|docx?)$/i.test(file.name)) {
+                  setFeedback({ message: "Choose a PDF, DOC or DOCX file.", error: true });
+                  return;
+                }
+                updateField("fileName", file.name);
+              }}/>
+              <Button variant="secondary" icon="upload" onClick={() => cvInput.current?.click()}>{values.fileName ? "Replace CV" : "Upload CV"}</Button>
+              {values.fileName && <Button variant="ghost" onClick={() => updateField("fileName", "")}>Remove CV</Button>}
+            </div>
+          </div>}
+          {profileFields[section].length > 0 && <div className="form-grid">{profileFields[section].map(({ name, ...field }) =>
+            <Field key={name} name={name} {...field} value={values[name]} onChange={event => updateField(name, event.target.value)}/>
+          )}</div>}
+          {textArea && <label className="field field-full"><span className="field-label">{textArea.label}</span>
+            <textarea name={textArea.name} value={values[textArea.name]} onChange={event => updateField(textArea.name, event.target.value)}/>
+            {textArea.helper && <span className="field-helper">{textArea.helper}</span>}
+          </label>}
+          {feedback && <p className={feedback.error ? "demo-storage-error" : "field-helper"} role={feedback.error ? "alert" : "status"}>{feedback.message}</p>}
+        </section>
+      </div>
+      <div className="profile-actions"><Button type="submit" disabled={section === "personal" && loadingPhoto}>Save changes</Button></div>
+    </form>
   </div>;
 }
 
@@ -1895,6 +2066,32 @@ function acceptApproverIntoCampaign(invite: ApproverInvite): boolean {
   return true;
 }
 
+function CandidateWorkspace({ path }: { path: string }) {
+  const [profile, setProfile] = useState(readCandidateProfile);
+  const readiness = getProfileReadiness(profile);
+
+  useEffect(() => {
+    const syncProfile = (event: StorageEvent) => {
+      if (event.key === candidateProfileStorageKey || event.key === null) setProfile(readCandidateProfile());
+    };
+    window.addEventListener("storage", syncProfile);
+    return () => window.removeEventListener("storage", syncProfile);
+  }, []);
+
+  const saveSection = (section: ProfileSection, changes: ProfileDrafts[ProfileSection]) => {
+    setProfile(saveCandidateProfileSection(section, changes));
+  };
+
+  let page: React.ReactNode = <CandidateDashboard firstName={profile.personal.firstName} readiness={readiness}/>;
+  if (path.includes("/jobs")) page = <JobsPage/>;
+  else if (path.includes("/application-confirmation")) page = <ApplicationConfirmationPage/>;
+  else if (path.includes("/applications")) page = <ApplicationsPage/>;
+  else if (path.includes("/settings/profile")) page = <ProfilePage profile={profile} readiness={readiness} onSave={saveSection}/>;
+  else if (path.includes("/subscription")) page = <BillingPage/>;
+
+  return <AppShell mode="candidate" path={path} personal={profile.personal} readiness={readiness}>{page}</AppShell>;
+}
+
 function App() {
   const [path, setPath] = useState(getAppPath);
   useEffect(() => { const handler = () => setPath(getAppPath()); window.addEventListener("popstate", handler); return () => window.removeEventListener("popstate", handler); }, []);
@@ -1913,15 +2110,7 @@ function App() {
     if (path === "/style-guide") return <StyleGuidePage/>;
     if (/^\/reference\/[^/]+$/.test(path)) return <RefereeFormPage token={decodeURIComponent(path.split("/").pop() || "")}/>;
     if (path === "/approver" || path.startsWith("/approver/")) return <ApproverApp path={path}/>;
-    if (path.startsWith("/candidate")) {
-      let page: React.ReactNode = <CandidateDashboard/>;
-      if (path.includes("/jobs")) page = <JobsPage/>;
-      else if (path.includes("/application-confirmation")) page = <ApplicationConfirmationPage/>;
-      else if (path.includes("/applications")) page = <ApplicationsPage/>;
-      else if (path.includes("/settings/profile")) page = <ProfilePage/>;
-      else if (path.includes("/subscription")) page = <BillingPage/>;
-      return <AppShell mode="candidate" path={path}>{page}</AppShell>;
-    }
+    if (path.startsWith("/candidate")) return <CandidateWorkspace path={path}/>;
     if (path.startsWith("/recruiter")) {
       let page: React.ReactNode = <RecruiterDashboard/>;
       if (path === "/recruiter/campaigns") page = <CampaignsPage/>;
