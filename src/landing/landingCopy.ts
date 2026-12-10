@@ -115,7 +115,7 @@ export const showcaseCopy = {
       eyebrow: 'Automated screening',
       title: 'Stop reading hundreds of resumes.',
       description: 'Stop reading every CV. RecruitFlow scores and ranks every applicant the moment they apply.',
-      alt: 'RecruitFlow candidates list with each applicant’s campaign, AI summary, submission date and qualification label',
+      alt: 'RecruitFlow candidates list with each applicant’s campaign, AI evaluation score, status and when they applied',
       path: 'candidates'
     },
     {
@@ -123,7 +123,7 @@ export const showcaseCopy = {
       eyebrow: 'Funnel analytics',
       title: 'Data that drives decisions.',
       description: 'Application activity, recent applications and campaign totals in one recruiter dashboard.',
-      alt: 'RecruitFlow recruiter dashboard with an application activity chart, recent applications and campaign totals',
+      alt: 'RecruitFlow recruiter dashboard with campaign totals, the recruitment pipeline, active campaigns and recent applications',
       path: 'dashboard'
     }
   ]
