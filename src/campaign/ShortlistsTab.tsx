@@ -6,7 +6,7 @@ import type { CampaignActor } from "./permissions";
 import { Avatar, CriteriaChips, FitBadge, GuardedButton, NotAvailableButton, Pill, ProposeDialog, type ApproverOption } from "./workspaceUi";
 import { screenApplication, timeAgo, type CampaignWorkspaceStore, type ProposalItemDecision, type ProposalStatus, type ShortlistProposal, type WorkspaceApplication, type WorkspaceRequirement } from "./workspaceStore";
 
-const proposalTone = (status: ProposalStatus) => status === "Pending approval" ? "warning" : status === "Approved" ? "success" : status === "Returned" ? "danger" : status === "Partially approved" ? "purple" : "neutral";
+const proposalTone = (status: ProposalStatus) => status === "Pending approval" ? "warning" : status === "Approved" ? "success" : status === "Returned" || status === "Partially approved" ? "danger" : "neutral";
 /** Plain words for each status, as the approver's decision reads to the recruiter. */
 const PROPOSAL_LABEL: Record<ProposalStatus, string> = {
   "Pending approval": "Waiting for approval",
@@ -107,7 +107,7 @@ export default function ShortlistsTab({ store, requirements, actor, approvers, o
       return <li key={proposal.id} className={`cw-proposal status-${proposal.status.toLowerCase().replace(/\s+/g, "-")}`}>
       <header><div><h4>{proposal.name}</h4><p>Version {proposal.version}, proposed by {proposal.submittedBy} {timeAgo(proposal.submittedAt)}, sent to {proposal.approverName}</p></div><Pill tone={proposalTone(proposal.status)}>{PROPOSAL_LABEL[proposal.status]}</Pill></header>
       {proposal.status === "Pending approval" && <p className="cw-proposal-summary waiting"><Icon name="clock" size={14}/>Waiting for {proposal.approverName} to decide on {proposal.applicationIds.length} candidate{proposal.applicationIds.length === 1 ? "" : "s"}.</p>}
-      {(proposal.status === "Partially approved" || proposal.status === "Returned") && <p className="cw-proposal-summary sent-back"><Icon name="close" size={14}/>{approvedCount} approved, {sentBack} sent back by {proposal.decidedBy ?? proposal.approverName}. Each reason is shown below.</p>}
+      {(proposal.status === "Partially approved" || proposal.status === "Returned") && <p className="cw-proposal-summary sent-back"><Icon name="close" size={14}/>{approvedCount ? `${approvedCount} approved, ` : ""}{sentBack} sent back by {proposal.decidedBy ?? proposal.approverName}. Each reason is shown below.</p>}
       <ul className="cw-list">{proposal.applicationIds.map(id => {
         const application = applications.find(item => item.id === id);
         if (!application) return null;

@@ -8,6 +8,7 @@ import { DEFAULT_CAMPAIGN_TEAM, campaignTeamOf } from "./campaign/team";
 import CampaignTeamSection from "./campaign/CampaignTeamSection";
 import ApproverInvitePage from "./ApproverInvitePage";
 import ApproverApp from "./approver/ApproverApp";
+import LandingPage from "./landing/LandingPage";
 import { markInviteAccepted, type ApproverInvite } from "./campaign/approverInvites";
 import { reassignPendingShortlists } from "./campaign/workspaceStore";
 import { appendCampaignActivity } from "./campaign/workspaceStore";
@@ -1683,7 +1684,7 @@ function BillingPage() {
 }
 
 function AuthPage({ kind = "login", approverLogin = false }: { kind?: "login" | "signup" | "forgot" | "reset" | "invite" | "apply" | "thanks" | "access" | "unavailable" | "404"; approverLogin?: boolean }) {
-  const [persona, setPersona] = useState<"candidate" | "recruiter" | "approver">(approverLogin ? "approver" : "candidate");
+  const [persona, setPersona] = useState<"candidate" | "recruiter" | "approver">(() => approverLogin ? "approver" : new URLSearchParams(window.location.search).get("persona") === "recruiter" ? "recruiter" : "candidate");
   const [inviteError, setInviteError] = useState("");
   const invitationId = kind === "invite" ? getInvitationId() : "";
   const invitation = kind === "invite" ? readDemoTeam().invites.find(invite => invite.id === invitationId && invite.expiresAt > Date.now()) : undefined;
@@ -1738,8 +1739,8 @@ function AuthPage({ kind = "login", approverLogin = false }: { kind?: "login" | 
     </div>
     <p className="aside-foot">RecruitFlow by Refrane</p>
   </> : <><Logo/><div className="auth-message"><div className="auth-photo-stack" aria-hidden="true"><div className="auth-photo-main"><img src={asset("assets/workplaces/office-2.jpg")} alt="" /></div><div className="auth-photo-portrait"><img src={asset("assets/people/person-1.jpg")} alt="" /></div><div className="auth-photo-pill"><span className="auth-mini-avatars"><img src={asset("assets/people/person-2.jpg")} alt=""/><img src={asset("assets/people/person-3.jpg")} alt=""/><img src={asset("assets/people/person-4.jpg")} alt=""/></span><span>People, connected.</span></div></div><span className="quote-mark">“</span><blockquote>Hiring is about more than filling roles. RecruitFlow helps teams make every candidate interaction count.</blockquote><div className="quote-person"><Avatar initials="SO" color="green"/><span><strong>Sophie Okafor</strong><small>People Operations, Northstar Labs</small></span></div></div><p className="aside-foot">Trusted by growing teams to hire thoughtfully.</p></>}</aside><main className="auth-main"><div className="mobile-logo"><Logo/></div><div className="auth-form"><div className="auth-heading">{kind === "login" && <span className="auth-kicker">RecruitFlow</span>}<h1>{copy[0]}</h1><p>{copy[1]}</p></div>
-    {kind === "login" && !approverLogin && <><span className="field-label persona-switch-label">Sign in as</span><div className="persona-switch" role="group" aria-label="Sign in as"><button type="button" className={persona === "candidate" ? "active" : ""} aria-pressed={persona === "candidate"} onClick={() => setPersona("candidate")}>Candidate</button><button type="button" className={persona === "recruiter" ? "active" : ""} aria-pressed={persona === "recruiter"} onClick={() => setPersona("recruiter")}>Recruiter</button></div></>}
-    {(kind === "signup" || (kind === "login" && approverLogin)) && <><label className={`persona-picker${approverLogin ? " persona-picker-static" : ""}`}><span className="persona-picker-icon"><Icon name={persona === "candidate" ? "user" : persona === "recruiter" ? "building" : "sparkles"} size={19}/></span><span className="persona-picker-label"><small>{kind === "login" ? "Continue as" : "Create account as"}</small><strong>{persona === "candidate" ? "Candidate" : persona === "recruiter" ? "Recruiter" : "Approver"}</strong>{!approverLogin && <select value={persona} onChange={event => setPersona(event.target.value as typeof persona)} aria-label="Create account as"><option value="candidate">Candidate</option><option value="recruiter">Recruiter</option></select>}</span>{!approverLogin && <span className="persona-picker-chevron"><Icon name="chevron" size={16}/></span>}</label>{kind === "login" && <p className="persona-message" role="status" aria-live="polite">You’re signing in as an approver.</p>}</>}
+    {((kind === "login" && !approverLogin) || kind === "signup") && <><span className="field-label persona-switch-label">{kind === "signup" ? "Create account as" : "Sign in as"}</span><div className="persona-switch" role="group" aria-label={kind === "signup" ? "Create account as" : "Sign in as"}><button type="button" className={persona === "candidate" ? "active" : ""} aria-pressed={persona === "candidate"} onClick={() => setPersona("candidate")}>Candidate</button><button type="button" className={persona === "recruiter" ? "active" : ""} aria-pressed={persona === "recruiter"} onClick={() => setPersona("recruiter")}>Recruiter</button></div></>}
+    {kind === "login" && approverLogin && <><div className="persona-picker persona-picker-static"><span className="persona-picker-icon"><Icon name="sparkles" size={19}/></span><span className="persona-picker-label"><small>Continue as</small><strong>Approver</strong></span></div><p className="persona-message" role="status" aria-live="polite">You’re signing in as an approver.</p></>}
     {kind === "invite" && <div className="invite-card"><span className="org-icon">N</span><span><strong>Northstar Labs</strong><small>Recruiter workspace · Invitation for {invitation?.email}</small></span></div>}
     <form onSubmit={submitAuth}>
       {(kind === "signup" || kind === "invite") && <Field label="Full name" icon="user" placeholder="Your name" required={kind === "invite"} name={kind === "invite" ? "invite-name" : undefined}/>}
@@ -1899,7 +1900,8 @@ function App() {
   const [path, setPath] = useState(getAppPath);
   useEffect(() => { const handler = () => setPath(getAppPath()); window.addEventListener("popstate", handler); return () => window.removeEventListener("popstate", handler); }, []);
   const content = useMemo(() => {
-    if (path === "/" || path === "/login") return <AuthPage/>;
+    if (path === "/") return <LandingPage/>;
+    if (path === "/login") return <AuthPage/>;
     if (path === "/approver/login") return <AuthPage approverLogin/>;
     if (path === "/create-account") return <AuthPage kind="signup"/>;
     if (path === "/forgot-password") return <AuthPage kind="forgot"/>;

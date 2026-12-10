@@ -9,6 +9,7 @@ import './campaign-workspace.css'
 import './campaign-team.css'
 import './campaign-d5.css'
 import './approver-app.css'
+import './landing.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

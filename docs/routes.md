@@ -1,7 +1,7 @@
 # Route inventory
 
 ## Phase 0
-- `/` — sign-in screen
+- `/` — public marketing landing page (ported from refrane-rebuild `src/features/landing`; see "Marketing landing page" below)
 - `/login` — sign-in screen
 - `/recruiter` — recruiter overview
 - `/recruiter/campaigns` — campaigns list
@@ -47,3 +47,9 @@ Open a campaign as the main recruiter (e.g. `/recruiter/campaigns/1`) and use th
 - `?tab=offers` — D5.3 Offers. Candidate picker, offer form, Submit for approval. States: Draft, Waiting for approval, Approved, Sent, Sent back. Demo: Sara Nguyen is waiting for approval; Mateo Silva's offer was sent back, and the approver's reason shows until it is submitted again. Preview as the approver to Approve or Send back (reason required)
 - `?tab=messages` — D5.4 Messages. Write a message: template list, To (candidate), wording that starts from that candidate's real email, Customise wording, Preview, Send, Confirm send. Outbox: everything queued, sent or failed. As the additional recruiter you can prepare and Save to outbox but not send
 - Demo rule: workspace and reference/offer data moved to new storage keys (`.v2`), so the demo re-seeds once with these states
+
+## Marketing landing page
+Ported from refrane-rebuild (`src/features/landing`). Copy is word for word from the rebuild's `landingCopy.ts` and `pricingCopy.ts` (copied into `src/landing/`).
+- `/` — header (Pricing, Find a job, Sign in, Get started), hero, the problem, product screenshots (candidate names hidden), How it works, Features, Pricing (DIY/DFY and Quarterly/Annual switches), closing call to action, footer
+- Get started / Get Early Access → `/create-account?persona=recruiter` (sign-up opens as Recruiter). Find a job → `/create-account?persona=candidate`. Sign in → `/login`
+- Testimonials and the demo video stay off, as in the rebuild's `landingFlags` (no approved quotes or clean recording yet)
