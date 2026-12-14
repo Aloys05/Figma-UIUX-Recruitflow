@@ -55,14 +55,59 @@
 .ps-closing-secondary:hover { border-color: var(--lp-surface); background: rgba(255,255,255,.1); }
 .ps-closing-secondary:focus-visible { outline-color: var(--lp-surface) !important; }
 
-/* Case studies */
-.ps-stories { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 48rem) { .ps-stories { grid-template-columns: repeat(3, minmax(0,1fr)); } }
-.ps-story { display: flex; flex-direction: column; gap: .75rem; }
-.ps-story-mark { color: var(--lp-brand); font-family: var(--lp-heading); font-size: 3rem; font-weight: 800; line-height: .6; }
-.ps-story blockquote { margin: 0; color: var(--lp-ink); font-size: 1rem; line-height: 1.7; }
-.lp-card .ps-story-person { display: flex; flex-direction: column; margin-top: auto; padding-top: .75rem; border-top: 1px solid var(--lp-outline); }
-.ps-story-person strong { color: var(--lp-ink); }
+/* Case studies: at a glance, customer stories, why teams choose RecruitFlow */
+.ps-eyebrow { margin: 0; color: var(--lp-brand); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.lp-card p.ps-eyebrow { margin: 0; color: var(--lp-brand); font-size: .75rem; line-height: 1.5; }
+.ps-glance { display: grid; gap: 1.25rem; }
+.ps-glance dl { display: grid; gap: 1rem; margin: 0; }
+.ps-glance dl > div, .ps-story-metrics > div { display: flex; flex-direction: column-reverse; min-width: 0; }
+.ps-glance dl > div { padding-left: 1rem; border-left: 2px solid rgba(0,96,240,.25); }
+.ps-glance dt { color: var(--lp-ink-75); font-size: .875rem; }
+.ps-glance dd { margin: 0; color: var(--lp-brand); font-family: var(--lp-heading); font-size: clamp(1.25rem, 2.2vw, 1.5rem); font-weight: 800; letter-spacing: -.03em; }
+@media (min-width: 40rem) {
+  .ps-glance { grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 2rem; }
+  .ps-glance dl { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+.ps-story-list { display: flex; flex-direction: column; gap: 1rem; }
+@media (min-width: 40rem) { .ps-story-list { gap: 1.5rem; } }
+.lp-card.ps-story { display: grid; overflow: hidden; padding: 0; }
+@media (min-width: 64rem) {
+  .lp-card.ps-story { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); }
+  .ps-story.flip .ps-story-quote { order: -1; }
+}
+.ps-story-body { min-width: 0; padding: 1.5rem; }
+@media (min-width: 40rem) { .ps-story-body { padding: 2rem; } }
+.ps-story-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.ps-story-head img { flex: none; width: auto; height: 2.5rem; object-fit: contain; }
+.ps-story-title { margin: .5rem 0 0; color: var(--lp-ink); font-family: var(--lp-heading); font-size: clamp(1.35rem, 2.4vw, 1.85rem); font-weight: 800; line-height: 1.2; letter-spacing: -.04em; }
+.ps-story-columns { display: grid; gap: 1rem; margin-top: 1.25rem; }
+@media (min-width: 40rem) { .ps-story-columns { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.ps-story-columns h3 { font-size: .875rem; }
+.lp-card .ps-story-columns p { margin-top: .25rem; }
+.ps-story-metrics { display: grid; gap: .5rem; margin: 1.5rem 0 0; }
+@media (min-width: 26.25rem) { .ps-story-metrics { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+.ps-story-metrics > div { padding: .75rem; border: 1px solid var(--lp-outline); border-radius: .75rem; background: var(--lp-brand-soft); }
+.ps-story-metrics dt { margin-top: .25rem; color: var(--lp-ink-75); font-size: .75rem; font-weight: 500; }
+.ps-story-metrics dd { margin: 0; color: var(--lp-brand); font-family: var(--lp-heading); font-size: 1rem; font-weight: 800; line-height: 1.25; }
+.ps-story-quote { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; min-width: 0; margin: 0; padding: 1.5rem; background: var(--lp-gradient-hero); color: var(--lp-surface); }
+@media (min-width: 40rem) { .ps-story-quote { padding: 2rem; } }
+.ps-story-mark { position: absolute; top: .25rem; right: 1.25rem; z-index: -1; color: rgba(255,255,255,.15); font-family: var(--lp-heading); font-size: 7rem; line-height: 1; pointer-events: none; }
+.ps-story-quote blockquote { margin: 0; }
+.lp-card .ps-story-quote blockquote p { margin: 0; color: rgba(255,255,255,.95); font-size: 1rem; line-height: 1.7; }
+@media (min-width: 40rem) { .lp-card .ps-story-quote blockquote p { font-size: 1.05rem; } }
+.ps-story-quote figcaption { display: flex; align-items: center; gap: .75rem; }
+.ps-story-quote figcaption img { flex: none; width: 3.5rem; height: 3.5rem; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px rgba(255,255,255,.25); }
+.ps-story-quote figcaption > span { display: flex; flex-direction: column; min-width: 0; }
+.ps-story-quote figcaption strong { font-family: var(--lp-heading); font-weight: 800; }
+.ps-story-quote figcaption > span > span { color: rgba(255,255,255,.85); font-size: .875rem; }
+.ps-why-title { margin-top: .5rem; }
+.ps-why-lead { max-width: 42rem; margin: .75rem 0 0; color: var(--lp-ink-75); font-size: 1rem; line-height: 1.7; }
+@media (min-width: 40rem) { .ps-why-lead { font-size: 1.125rem; } }
+.ps-why { display: grid; gap: .75rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .ps-why { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.ps-why .lp-card { display: flex; align-items: flex-start; gap: .75rem; }
+.ps-why-check { display: inline-grid; flex: none; width: 2.25rem; height: 2.25rem; place-items: center; border-radius: 50%; background: var(--lp-brand-soft); color: var(--lp-brand); }
+.lp-card .ps-why p, .ps-why .lp-card p { margin: 0; padding-top: .375rem; color: var(--lp-ink); font-size: .95rem; font-weight: 600; line-height: 1.6; }
 .ps-empty { display: flex; flex-direction: column; align-items: center; max-width: 40rem; margin: 0 auto; padding: 2.5rem 1.5rem; text-align: center; }
 .ps-empty-title { margin: 1rem 0 0; color: var(--lp-ink); font-family: var(--lp-heading); font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 800; letter-spacing: -.03em; }
 .ps-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.25rem; }
@@ -104,6 +149,33 @@
 .ps-aside-links { display: flex; flex-direction: column; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--lp-outline); }
 .ps-aside-links a { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; color: var(--lp-brand); font-size: .875rem; font-weight: 650; text-decoration: none; }
 .ps-aside-links a:hover { color: var(--lp-brand-hover); text-decoration: underline; }
+
+/* Book a demo: the Calendly calendar in Calendly's own layout (event details beside the calendar), no card
+   around it. With the calendar on, "What we can cover" sits full width underneath. */
+.ps-booking-main { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.ps-booking.wide .ps-booking-main, .ps-booking.wide .ps-booking-aside { grid-column: 1 / -1; }
+.ps-booking.wide .ps-booking-aside { position: static; }
+@media (min-width: 40rem) { .ps-booking.wide .pr-checks { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 64rem) { .ps-booking.wide .pr-checks { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+/* Wider than the page container on purpose: Calendly shows its details beside the calendar only from about
+   1140px wide, and it centres its own (narrower) card inside the frame, so the extra width stays empty. */
+.ps-cal-wide { width: 100%; max-width: 77.5rem; margin: 0 auto .75rem; padding: 0 .5rem; }
+@media (min-width: 40rem) { .ps-cal-wide { padding: 0 1rem; } }
+.ps-cal { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.ps-cal-stage { position: relative; min-width: 0; }
+/* The height comes from Calendly's page_height messages (inline style); 700px is the starting size. */
+.ps-cal-stage iframe { display: block; width: 100%; height: 700px; border: 0; background: transparent; color-scheme: normal; transition: height .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ps-cal-stage iframe { transition: none; } }
+.ps-cal-note { margin: 0; color: var(--lp-ink-75); font-size: .875rem; text-align: center; }
+.ps-cal-note a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--lp-brand); font-weight: 650; text-decoration: none; }
+.ps-cal-note a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ps-cal-skeleton { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; max-width: 66rem; height: 600px; margin: 0 auto; padding: 2.5rem 1.5rem 0; border: 1px solid var(--lp-outline); border-radius: .75rem; background: var(--lp-surface); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .ps-cal-skeleton { animation: ps-pulse 1.6s ease-in-out infinite; } }
+.ps-cal-skeleton-bar { width: 9rem; height: 1.25rem; border-radius: 999px; background: var(--lp-brand-soft); }
+.ps-cal-skeleton-grid { display: grid; grid-template-columns: repeat(7, 2rem); gap: .625rem; }
+@media (min-width: 40rem) { .ps-cal-skeleton-grid { grid-template-columns: repeat(7, 2.5rem); gap: .875rem; } }
+.ps-cal-skeleton-grid span { aspect-ratio: 1; border-radius: 50%; background: var(--lp-brand-soft); }
+@keyframes ps-pulse { 50% { opacity: .5; } }
 
 /* Footer */
 #main:focus { outline: none; }

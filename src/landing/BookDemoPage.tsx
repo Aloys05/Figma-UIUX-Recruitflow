@@ -1,16 +1,18 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "../ui";
+import { calendarEmbedUrl, calendlyHeight, demoCalendar } from "./demoCalendar";
 import { featuresCopy } from "./landingCopy";
 import { links, NavLink } from "./nav";
 import { PageBanner, PublicLayout } from "./PublicPage";
 import { serviceModels } from "./pricingCopy";
 
 /**
- * Public "Book a demo" page at "/book-demo".
- * A native form, not a third-party embed (RF-SOP-WEB-01 asks before adding one). This mock-up has no
- * backend, so a valid request is confirmed on screen only and says so; wire `onSubmit` to the real
- * endpoint (or the agreed booking tool) before launch.
+ * Public "Book a demo" page at "/book-demo": the Calendly calendar in Calendly's own layout (event details
+ * beside the calendar). RF-SOP-WEB-01 asks before shipping a third-party embed: in refrane-rebuild it sits
+ * behind landingFlags.showDemoCalendar. Set SHOW_CALENDAR to false to preview the fallback request form
+ * (no backend in this mock-up, so a valid request is confirmed on screen only).
  */
+const SHOW_CALENDAR = true;
 
 type Field = "name" | "email" | "organisation" | "roles";
 type Errors = Partial<Record<Field, string>>;
@@ -110,13 +112,65 @@ function Confirmation({ name }: { name: string }) {
   </div>;
 }
 
+/** Calendly's empty month view while the frame loads, so the card never shows a blank box. */
+function CalendarSkeleton() {
+  return <div aria-hidden="true" className="ps-cal-skeleton">
+    <span className="ps-cal-skeleton-bar"/>
+    <span className="ps-cal-skeleton-grid">{Array.from({ length: 35 }, (_, i) => <span key={i}/>)}</span>
+  </div>;
+}
+
+function CalendarCard() {
+  const [loaded, setLoaded] = useState(false);
+  const [height, setHeight] = useState<number | null>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    const done = () => setLoaded(true);
+    const onMessage = (event: MessageEvent) => {
+      const next = calendlyHeight(event);
+      if (!next) return;
+      setHeight(next);
+      setLoaded(true);
+    };
+    // The frame's load event, Calendly's first height message, or a time limit hides the skeleton.
+    frame?.addEventListener("load", done);
+    window.addEventListener("message", onMessage);
+    const fallback = window.setTimeout(done, 10_000);
+    return () => {
+      frame?.removeEventListener("load", done);
+      window.removeEventListener("message", onMessage);
+      window.clearTimeout(fallback);
+    };
+  }, []);
+
+  return <div className="ps-cal">
+    <div className="ps-cal-stage">
+      <iframe
+        ref={frameRef}
+        title="Book a demo with RecruitFlow (Calendly)"
+        src={calendarEmbedUrl(window.location.host)}
+        loading="lazy"
+        style={height ? { height } : undefined}
+      />
+      {loaded ? null : <CalendarSkeleton/>}
+    </div>
+    <p className="ps-cal-note">Bookings are handled by Calendly. <a href={demoCalendar.pageUrl} target="_blank" rel="noopener noreferrer">Open booking page<span className="sr-only"> (opens in a new tab)</span></a></p>
+  </div>;
+}
+
 export default function BookDemoPage() {
   const [doneName, setDoneName] = useState<string | null>(null);
+  const wide = SHOW_CALENDAR;
   return <PublicLayout page="book-demo" title="Book a demo">
-    <PageBanner eyebrow="Book a demo" title="See RecruitFlow on your roles." lead="Tell us about your hiring and we'll arrange a time to walk you through the platform."/>
+    <PageBanner eyebrow="Book a demo" title="See RecruitFlow on your roles." lead={wide ? "Pick a time that suits you and we'll walk you through the platform." : "Tell us about your hiring and we'll arrange a time to walk you through the platform."}/>
     <section aria-label="Booking" className="lp-section">
-      <div className="lp-container ps-booking">
-        {doneName === null ? <BookingForm onDone={setDoneName}/> : <Confirmation name={doneName}/>}
+      {wide && <div className="ps-cal-wide"><CalendarCard/></div>}
+      <div className={`lp-container ps-booking${wide ? " wide" : ""}`}>
+        {!wide && <div className="ps-booking-main">
+          {doneName === null ? <BookingForm onDone={setDoneName}/> : <Confirmation name={doneName}/>}
+        </div>}
         <aside className="lp-card ps-booking-aside" aria-labelledby="cover-title">
           <h2 id="cover-title" className="ps-card-heading">What we can cover</h2>
           <ul className="pr-checks">{featuresCopy.features.map(feature => <li key={feature.title}><Icon name="check" size={15}/><span>{feature.title}</span></li>)}</ul>

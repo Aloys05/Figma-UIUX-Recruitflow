@@ -53,7 +53,7 @@ Ported from refrane-rebuild (`src/features/landing`). Copy is word for word from
 - `/` — Platform: hero, the problem, How it works, closing call to action
 - `/features` — the six features and the product screenshots (candidate names hidden)
 - `/pricing` — service models, packages (DIY/DFY and Quarterly/Annual switches), package comparison, candidate usage and commercial terms
-- `/case-studies` — customer stories. Hidden behind `STORIES_APPROVED` in `CaseStudiesPage.tsx` until each quote has written approval; until then the page shows "coming soon"
-- `/book-demo` — demo request form with inline validation. No backend yet: a valid request is confirmed on screen only, and the page says nothing was sent
+- `/case-studies` — customer stories (at a glance, three client stories with quotes, why teams choose RecruitFlow). Shown in this mock-up for design review; `SHOW_STORIES` in `CaseStudiesPage.tsx` switches to the "coming soon" state. Production keeps them hidden until each quote, name and portrait has written approval
+- `/book-demo` — the Calendly calendar in Calendly's own layout (event details beside the calendar, sized to its content), then "What we can cover". `SHOW_CALENDAR` in `BookDemoPage.tsx` swaps it for the request form (no backend yet, so a valid request is confirmed on screen only)
 - Get started / Get Early Access → `/create-account?persona=recruiter`. Find a job → `/create-account?persona=candidate`. Sign in → `/login`
 - Testimonials and the demo video stay off, as in the rebuild's `landingFlags` (no approved quotes or clean recording yet)
