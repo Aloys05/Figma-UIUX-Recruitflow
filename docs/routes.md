@@ -48,8 +48,12 @@ Open a campaign as the main recruiter (e.g. `/recruiter/campaigns/1`) and use th
 - `?tab=messages` — D5.4 Messages. Write a message: template list, To (candidate), wording that starts from that candidate's real email, Customise wording, Preview, Send, Confirm send. Outbox: everything queued, sent or failed. As the additional recruiter you can prepare and Save to outbox but not send
 - Demo rule: workspace and reference/offer data moved to new storage keys (`.v2`), so the demo re-seeds once with these states
 
-## Marketing landing page
-Ported from refrane-rebuild (`src/features/landing`). Copy is word for word from the rebuild's `landingCopy.ts` and `pricingCopy.ts` (copied into `src/landing/`).
-- `/` — header (Pricing, Find a job, Sign in, Get started), hero, the problem, product screenshots (candidate names hidden), How it works, Features, Pricing (DIY/DFY and Quarterly/Annual switches), closing call to action, footer
-- Get started / Get Early Access → `/create-account?persona=recruiter` (sign-up opens as Recruiter). Find a job → `/create-account?persona=candidate`. Sign in → `/login`
+## Public marketing site
+Ported from refrane-rebuild (`src/features/landing`). Copy is word for word from `landingCopy.ts` and `pricingCopy.ts` (in `src/landing/`). Every page shares one header (pill navigation: Platform, Features, Pricing, Case Studies; Sign in, Book a demo, Get started; a menu below 960 px) and one footer, from `SiteChrome.tsx` and `PublicPage.tsx`.
+- `/` — Platform: hero, the problem, How it works, closing call to action
+- `/features` — the six features and the product screenshots (candidate names hidden)
+- `/pricing` — service models, packages (DIY/DFY and Quarterly/Annual switches), package comparison, candidate usage and commercial terms
+- `/case-studies` — customer stories. Hidden behind `STORIES_APPROVED` in `CaseStudiesPage.tsx` until each quote has written approval; until then the page shows "coming soon"
+- `/book-demo` — demo request form with inline validation. No backend yet: a valid request is confirmed on screen only, and the page says nothing was sent
+- Get started / Get Early Access → `/create-account?persona=recruiter`. Find a job → `/create-account?persona=candidate`. Sign in → `/login`
 - Testimonials and the demo video stay off, as in the rebuild's `landingFlags` (no approved quotes or clean recording yet)

@@ -9,6 +9,10 @@ import CampaignTeamSection from "./campaign/CampaignTeamSection";
 import ApproverInvitePage from "./ApproverInvitePage";
 import ApproverApp from "./approver/ApproverApp";
 import LandingPage from "./landing/LandingPage";
+import PricingPage from "./landing/PricingPage";
+import FeaturesPage from "./landing/FeaturesPage";
+import CaseStudiesPage from "./landing/CaseStudiesPage";
+import BookDemoPage from "./landing/BookDemoPage";
 import { markInviteAccepted, type ApproverInvite } from "./campaign/approverInvites";
 import { reassignPendingShortlists } from "./campaign/workspaceStore";
 import { appendCampaignActivity } from "./campaign/workspaceStore";
@@ -2098,6 +2102,10 @@ function App() {
   useEffect(() => { const handler = () => setPath(getAppPath()); window.addEventListener("popstate", handler); return () => window.removeEventListener("popstate", handler); }, []);
   const content = useMemo(() => {
     if (path === "/") return <LandingPage/>;
+    if (path === "/pricing") return <PricingPage/>;
+    if (path === "/features") return <FeaturesPage/>;
+    if (path === "/case-studies") return <CaseStudiesPage/>;
+    if (path === "/book-demo") return <BookDemoPage/>;
     if (path === "/login") return <AuthPage/>;
     if (path === "/approver/login") return <AuthPage approverLogin/>;
     if (path === "/create-account") return <AuthPage kind="signup"/>;
